@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PinoyTV Network CMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#14213d;--mute:#5b6680;--line:#d5dbe6;--side:#14213d;--acc:#1f4fd1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1626;--card:#18223a;--ink:#e8ecf5;--mute:#9aa5bd;--line:#2c3855;--side:#0a101d;--acc:#7ea2ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font:15px Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+nav{width:190px;background:var(--side);padding:12px;flex:none}nav b{display:block;color:#fff;font:700 24px 'Barlow Condensed',sans-serif}
+nav i{display:block;height:6px;margin:6px 0 12px;background:linear-gradient(90deg,#ddd 14%,#dd0 0 28%,#0cc 0 42%,#0b0 0 57%,#c0c 0 71%,#c00 0 85%,#00c 0)}
+nav a{display:block;color:#cfd6e8;padding:6px 8px;text-decoration:none;border-radius:4px}nav a.on{background:#1f4fd1;color:#fff}
+main{flex:1;padding:20px;min-width:0}h1{font:700 32px 'Barlow Condensed',sans-serif;margin:0 0 12px}h3{margin:18px 0 8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px 9px}button{cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px}
+.scroll{overflow:auto;background:var(--card);border:1px solid var(--line)}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tl{display:flex;min-width:max-content}.col{width:180px;flex:none;border-left:1px solid var(--line)}.col header{height:30px;padding:5px;font-weight:600}
+.lane{position:relative;height:calc(var(--hour)*24);background:repeating-linear-gradient(transparent 0 calc(var(--hour) - 1px),var(--line) 0 var(--hour))}
+.slot{position:absolute;left:3px;right:3px;overflow:hidden;border-radius:4px;padding:2px 6px;font-size:13px;line-height:1.25;color:#fff;background:#3b4a6b;cursor:grab}
+.Live{background:#b3261e}.Premiere{background:#6b2fa0}.Replay{background:#0b6e75}.Rerun{background:#5d6270}.Breaking{background:#a34700;z-index:2}
+.tag{display:inline-block;color:#fff;border-radius:3px;padding:0 6px;font-size:12px}.mute{color:var(--mute)}.meter{height:10px;background:var(--acc);border-radius:2px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:min(420px,94vw)}dialog label{display:block;margin:8px 0}dialog label>*{width:100%}
+@media(max-width:700px){body{display:block}nav{width:auto;display:flex;overflow:auto;gap:4px}nav b,nav i{display:none}nav a{white-space:nowrap}main{padding:12px}}
+@media print{nav,.bar,button{display:none}}
+.toast{position:fixed;right:16px;bottom:16px;background:#14213d;color:#fff;padding:10px 14px;border-radius:6px;z-index:9}th[data-sort]{cursor:pointer}
+
+:root[data-theme=dark]{--bg:#0f1626;--card:#18223a;--ink:#e8ecf5;--mute:#9aa5bd;--line:#2c3855;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef1f6;--card:#fff;--ink:#14213d;--mute:#5b6680;--line:#d5dbe6;color-scheme:light}
+nav{position:sticky;top:0;height:100vh;overflow:auto}nav a{margin:2px 0}.card,.scroll{border-radius:10px}button{border-radius:6px}button:hover{border-color:var(--acc)}.primary{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+.scroll{max-height:70vh}th{position:sticky;top:0;background:var(--card);z-index:3;white-space:nowrap}tr:hover td{background:var(--bg)}
+td input:not([type=checkbox]),td select{width:100%;min-width:110px;border-color:transparent;background:transparent}td input:focus,td select:focus{border-color:var(--acc);background:var(--card)}td select option{background:var(--card)}
+.new td{background:var(--bg)}.new input,.new select{border-color:var(--line)!important}
+.col header{position:sticky;top:0;background:var(--card);z-index:3}.chip{cursor:grab;border-left:4px solid var(--acc)}
+dialog{margin:0 0 0 auto;height:100vh;max-height:100vh;border-radius:12px 0 0 12px;padding:20px}
+.compact th,.compact td{padding:2px 6px}
+@media(max-width:700px){nav{position:static;height:auto}}
+</style></head><body><nav></nav><main></main><dialog></dialog>
+<script>
+const $=s=>document.querySelector(s),KEY='pinoytv-v1';
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const ph=()=>{const s=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Manila'});return{date:s.slice(0,10),time:s.slice(11,16)}};
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3,5), hm=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+// field: "key:Label:type" where type is text, number, date, time, area, @collection, or a|b|c
+const S={
+networks:['Networks','name:Name,hq:Headquarters,desc:Profile:area'],
+channels:['Channels','name:Name,network:Network:@networks,number:Channel no.,type:Type:National|Regional|Digital feed,region:Region'],
+programs:['Programs','title:Title,network:Network:@networks,genre:Genre:News|Drama|Variety|Talk|Educational|Movie|Public affairs|Comedy,duration:Duration (minutes):number,rating:Classification:G|PG|SPG,status:Status:In development|In production|On air|Ended,premiere:Premiere date:date,desc:Description:area'],
+episodes:['Episodes','program:Program:@programs,season:Season:number,number:Episode:number,title:Title,airdate:Air date:date'],
+talents:['Talents','name:Name,role:Role:Actor|Host|News anchor|Journalist|Presenter|Comedian,network:Network:@networks,program:Assigned program:@programs,bio:Profile:area'],
+productions:['Productions','program:Program:@programs,stage:Stage:Pre-production|Taping|Post-production|Delivered,producer:Producer,deadline:Deadline:date,notes:Notes:area'],
+newsroom:['Newsroom','program:News program:@programs,editor:Executive editor,anchor:Anchor:@talents,story:Lead story,status:Status:Pitched|Reporting|Editing|Cleared'],
+ratings:['Ratings','program:Program:@programs,month:Month (YYYY-MM),rating:Rating %:number,share:Audience share %:number,demo:Main demographic:Kids|Teens|Adults 18-34|Adults 35-54|55+'],
+commercials:['Commercials','advertiser:Advertiser,channel:Channel:@channels,date:Air date:date,time:Time:time,seconds:Length (seconds):number,status:Status:Booked|Aired|Cancelled'],
+departments:['Departments','name:Name,head:Head,desc:Function:area'],
+employees:['Employees','name:Name,network:Network:@networks,department:Department:@departments,position:Position'],
+announcements:['Announcements','title:Title,network:Network:@networks,type:Type:Announcement|Premiere|Promotion|Press release|Public advisory,date:Date:date,body:Text:area'],
+schedule:['Schedule','channel:Channel:@channels,program:Program:@programs,start:Start time:time,label:Label:Regular|Live|Replay|Rerun|Premiere|Breaking,date:Specific date (blank = weekly):date,days:Weekly days:days'],
+users:['Users','name:Name,role:Role:Administrator|Programmer|Viewer']};
+const F=k=>S[k][1].split(',').map(x=>{const[a,b,c='text']=x.split(':');return{k:a,l:b,t:db?.prefs?.opts?.[k+'.'+a]||c}});
+function seed(){const d={};for(const k in S)d[k]=[];const add=(c,o)=>{o.id=c+d[c].length+Math.random().toString(36).slice(2,6);d[c].push(o);return o.id};
+const nets=['ABS-CBN','GMA Network','TV5','RPTV'].map(n=>add('networks',{name:n,hq:'Metro Manila',desc:'Example network profile with fictional data. No affiliation or partnership is claimed.'}));
+const ch=nets.map((n,i)=>add('channels',{name:['Kapamilya Sample','GMA Sample 7','TV5 Sample','RPTV Sample'][i],network:n,number:['2','7','5','9'][i],type:'National',region:'Mega Manila'}));
+const base=[['Bukang Balita','News',60,'05:00','Live'],['Gising Bayan','Talk',120,'06:00','Live'],['Aral TV','Educational',120,'08:00','Regular'],['Saya Tanghali','Variety',120,'10:00','Live'],['Balita Tanghali','News',60,'12:00','Live'],['Hapon Serye','Drama',120,'13:00','Rerun'],['Balita Gabi','News',60,'18:00','Live'],['Primetime: Alon','Drama',60,'19:00','Premiere']];
+const dept=['News','Entertainment','Production','Programming','Marketing','Engineering','Administration','Human Resources'].map(n=>add('departments',{name:n,head:'',desc:''}));
+nets.forEach((n,i)=>{base.forEach((b,j)=>{const p=add('programs',{title:b[0]+' '+['K','G','5','R'][i],network:n,genre:b[1],duration:b[2],rating:'PG',status:'On air',premiere:'2026-01-05',desc:'Fictional sample program.'});add('schedule',{channel:ch[i],program:p,start:b[3],label:b[4],date:'',days:[0,1,2,3,4,5,6].filter(x=>j==2||j==5||j==7?x>0&&x<6:true)});
+if(j==7){['2026-10','2026-11'].forEach((m,q)=>add('ratings',{program:p,month:m,rating:9+i+q,share:30-i*4+q,demo:'Adults 18-34'}));add('episodes',{program:p,season:1,number:1,title:'Pilot',airdate:'2026-01-05'});add('productions',{program:p,stage:'Taping',producer:'Sample Producer',deadline:'2026-12-18',notes:''})}
+if(j==6){const t=add('talents',{name:['Mara Santos','Joel Dizon','Ana Reyes','Paolo Cruz'][i],role:'News anchor',network:n,program:p,bio:'Fictional personality.'});add('newsroom',{program:p,editor:'Sample Editor',anchor:t,story:'Holiday travel advisory',status:'Reporting'})}});
+add('employees',{name:'Sample Staff '+(i+1),network:n,department:dept[i],position:'Officer'})});
+add('announcements',{title:'Holiday programming advisory',network:nets[0],type:'Public advisory',date:'2026-12-11',body:'Sample notice: schedules may change during the holidays.'});
+add('commercials',{advertiser:'Sample Brand',channel:ch[0],date:'2026-12-11',time:'19:15',seconds:30,status:'Booked'});
+add('users',{name:'Admin',role:'Administrator'});return d}
+let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}db=db||seed();
+const save=()=>{if(last){hist.push(last);hist=hist.slice(-20)}last=JSON.stringify(db);try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save in this browser. Download a backup in Settings.')}};
+function toast(m){document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;(document.querySelector('dialog[open]')||document.body).append(t);setTimeout(()=>t.remove(),4000)}
+// in-page confirm: browser pop-ups are blocked in some previews
+function ask(m,yes){const d=$('dialog');d.close();d.innerHTML=`<h3>${m}</h3><button id="yes">Yes, continue</button> <button id="no">Cancel</button>`;$('#yes').onclick=()=>{d.close();yes()};$('#no').onclick=()=>d.close();d.showModal()}
+const DEF={title:'PinoyTV CMS',theme:'auto',accent:'#1f4fd1',side:'#14213d',size:15,zoom:1.6,compact:false,hidden:[],widgets:['Totals','On air','Announcements','Ratings'],opts:{}};
+const pref=()=>db.prefs=Object.assign(JSON.parse(JSON.stringify(DEF)),db.prefs);
+let hist=[],last=JSON.stringify(db);
+let sort={},view='dashboard',net='',q='',date=ph().date,mode='Day',chan='',role='Administrator';
+const get=(c,id)=>db[c].find(x=>x.id===id)||{};
+const name=(c,id)=>{const r=get(c,id);return r.name||r.title||''};
+const netOf=r=>r.network||get('programs',r.program).network||get('channels',r.channel).network;
+const rows=c=>db[c].filter(r=>!net||c=='networks'||c=='departments'||c=='users'||netOf(r)===net);
+const end=s=>mins(s.start)+ +(get('programs',s.program).duration||30);
+const hit=(a,b)=>a.channel===b.channel&&mins(a.start)<end(b)&&mins(b.start)<end(a);
+const dow=d=>new Date(d+'T00:00Z').getUTCDay();
+// dated entries (specials, breaking news) override weekly ones on that date
+function onDate(d,c){const sp=db.schedule.filter(s=>s.channel===c&&s.date===d);return db.schedule.filter(s=>s.channel===c&&!s.date&&s.days.includes(dow(d))&&!sp.some(x=>hit(x,s))).concat(sp).sort((a,b)=>mins(a.start)-mins(b.start))}
+const tag=l=>`<span class="tag slot-x ${l}" style="${l=='Regular'?'background:#3b4a6b':''}">${l}</span>`;
+const line=s=>`<div>${s.start}–${hm(end(s))} <b>${esc(name('programs',s.program))}</b> ${tag(s.label)}</div>`;
+const edit=()=>role!=='Viewer'&&view!=='guide';
+const table=(h,b)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${b.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||'<tr><td>Nothing here yet. Add a record to start.</td></tr>'}</table></div>`;
+const cell=(f,v)=>f.t[0]=='@'?esc(name(f.t.slice(1),v)):f.t=='days'?(v||[]).map(i=>DAYS[i]).join(' '):esc(v);
+function onAir(){const n=ph(),m=mins(n.time);return '<div class="grid">'+rows('channels').map(c=>{const l=onDate(n.date,c.id),a=l.find(s=>mins(s.start)<=m&&m<end(s)),nx=l.filter(s=>mins(s.start)>m).slice(0,3);return `<div class="card"><b>${esc(c.number)} · ${esc(c.name)}</b><h3>${a?esc(name('programs',a.program))+' '+tag(a.label):'Off air'}</h3><div class="mute">Up next</div>${nx.map(line).join('')||'No more programs today'}</div>`}).join('')+'</div>'}
+function chart(title,key,field){const g={};rows('ratings').forEach(r=>{const k=key(r);(g[k]=g[k]||[]).push(+r[field])});const e=Object.entries(g).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort();const max=Math.max(1,...e.map(x=>x[1]));return `<h3>${title}</h3><div class="card">${e.map(([k,v])=>`<div>${esc(k)}: ${v.toFixed(1)}%<div class="meter" style="width:${v/max*100}%"></div></div>`).join('')||'No ratings yet.'}</div>`}
+const charts=()=>chart('Average rating by program',r=>name('programs',r.program),'rating')+chart('Average share by network',r=>name('networks',netOf(r)),'share')+chart('Monthly rating history',r=>r.month,'rating')+chart('Rating by demographic',r=>r.demo,'rating');
+const ann=()=>rows('announcements').map(a=>`<div class="card"><b>${esc(a.title)}</b><div class="mute">${esc(a.type)}, ${esc(a.date)}</div>${esc(a.body)}</div>`).join('');
+function schedule(){const cs=rows('channels'),pub=view=='guide';if(!cs.some(c=>c.id===chan))chan=cs[0]?.id;
+let h=`<div class="bar"><select data-set="mode">${['Day','Week','Month'].map(x=>`<option ${x==mode?'selected':''}>${x}</option>`).join('')}</select><button data-step="-1">Previous</button><input type="date" data-set="date" value="${date}"><button data-step="1">Next</button><button data-step="0">Today</button>${mode!='Day'?`<select data-set="chan">${cs.map(c=>`<option value="${c.id}" ${c.id==chan?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}${edit()?'<button data-add="schedule">Add time slot</button><button data-act="breaking">Breaking news</button><span class="mute">Drag a block to move it. Click to edit.</span>':''}</div>`;
+if(mode=='Day'){if(edit())h+='<p class="mute">Drag a program onto a channel to schedule it, or click an empty time.</p><div class="bar">'+rows('programs').map(p=>`<span class="card chip" draggable="true" data-prog="${p.id}">${esc(p.title)} (${p.duration||30}m)</span>`).join('')+'</div>';h+=`<div class="scroll" id="tlbox" style="max-height:70vh"><div class="tl"><div style="width:50px;padding-top:30px">${Array.from({length:24},(_,i)=>`<div class="mute" style="height:var(--hour)">${hm(i*60)}</div>`).join('')}</div>${cs.map(c=>`<div class="col"><header>${esc(c.name)}</header><div class="lane" data-lane="${c.id}">${onDate(date,c.id).map(s=>`<div class="slot ${s.label}" draggable="${edit()}" data-slot="${s.id}" style="top:${mins(s.start)*pref().zoom}px;height:${(end(s)-mins(s.start))*pref().zoom-2}px">${s.start}–${hm(end(s))} · ${s.label}<br><b>${esc(name('programs',s.program))}</b></div>`).join('')}</div></div>`).join('')}</div></div>`}
+else{const base=new Date(date+'T00:00Z'),y=base.getUTCFullYear(),mo=base.getUTCMonth();const n=mode=='Week'?7:new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+h+='<div class="grid">'+Array.from({length:n},(_,i)=>{const d=new Date(mode=='Week'?+base+(i-base.getUTCDay())*864e5:Date.UTC(y,mo,i+1)).toISOString().slice(0,10),l=onDate(d,chan);return `<div class="card"><button data-day="${d}">${DAYS[dow(d)]} ${d}</button>${mode=='Week'?l.map(line).join(''):`<div>${l.length} programs</div>`+l.filter(s=>s.date).map(line).join('')}</div>`}).join('')+'</div>'}return h}
+function ctl(f,v,a){const opts=f.t[0]=='@'?db[f.t.slice(1)].map(o=>[o.id,o.name||o.title]):f.t.includes('|')?f.t.split('|').map(x=>[x,x]):0;
+return opts?`<select ${a} aria-label="${f.l}"><option value="">${f.l}</option>${opts.map(([k,l])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(l)}</option>`).join('')}</select>`:`<input ${a} aria-label="${f.l}" placeholder="${f.l}" type="${f.t=='area'?'text':f.t}" step="any" value="${esc(v)}">`}
+function valid(c,o){if(c=='schedule')return check(o);const f=F(c)[0];if(!o[f.k])return f.l+' is required.';
+if(c=='programs'){const i=db[c].findIndex(x=>x.id===o.id);if(i<0)return'';const old=db[c][i];db[c][i]=o;const bad=db.schedule.some(x=>x.program===o.id&&(end(x)>1440||clash(x)));db[c][i]=old;if(bad)return'That duration would overlap other time slots.'}return''}
+const used=id=>Object.keys(S).some(k=>db[k].some(x=>x.id!==id&&Object.values(x).includes(id)));
+const uid=c=>c+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function list(c){const f=F(c),o=sort[c],r=rows(c).filter(x=>f.map(z=>cell(z,x[z.k])).join(' ').toLowerCase().includes(q.toLowerCase()));
+if(o){const z=f[o.i];r.sort((a,b)=>cell(z,a[z.k]).localeCompare(cell(z,b[z.k]),undefined,{numeric:true})*o.d)}
+const e=edit(),head=f.map((x,i)=>`<span data-sort="${c}:${i}" role="button" tabindex="0">${x.l}${o?.i==i?(o.d>0?' ▲':' ▼'):''}</span>`);
+const body=r.map(x=>e?[`<input type="checkbox" data-sel="${x.id}" aria-label="Select row">`,...f.map(z=>ctl(z,x[z.k],`data-cell="${c}:${x.id}:${z.k}"`)),`<button data-edit="${c}:${x.id}">Open</button>`]:f.map(z=>cell(z,x[z.k])));
+let t=table(e?['<input type="checkbox" data-all aria-label="Select all">',...head,'']:head,body);
+if(e)t=t.replace('</tr>',`</tr><tr class="new"><td></td>${f.map(z=>`<td>${ctl(z,z.k=='network'?net:'',`data-new="${z.k}"`)}</td>`).join('')}<td><button class="primary" data-quick="${c}">Add</button></td></tr>`);
+return `<div class="bar"><input data-set="q" placeholder="Search, then press Enter" value="${esc(q)}">${e?`<button data-add="${c}">Full form</button><button data-act="dup" data-c="${c}">Duplicate selected</button><button data-act="bulk" data-c="${c}">Delete selected</button>`:''}<button data-csv="${c}">Export CSV (Excel)</button></div>${e?'<p class="mute">Edit any cell directly; changes save automatically. Fill the shaded row and press Enter to add. You can also paste rows copied from Excel into it.</p>':''}`+t}
+function look(){const p=pref(),e=document.documentElement;e.dataset.theme=p.theme;for(const[k,v]of[['--acc',p.accent],['--side',p.side],['--hour',p.zoom*60+'px']])e.style.setProperty(k,v);document.body.style.fontSize=p.size+'px';document.body.classList.toggle('compact',p.compact)}
+function appearance(){const p=pref(),i=(k,l,t,x='')=>`<label class="card">${l}<br><input data-pref="${k}" type="${t}" ${x} ${t=='checkbox'?(p[k]?'checked':''):`value="${esc(p[k])}"`}></label>`,ck=(k,v,l,on)=>`<label><input type="checkbox" data-list="${k}" value="${v}" ${on?'checked':''}> ${l}</label>`;
+return '<h3>Appearance</h3><div class="grid">'+i('title','System name','text')+i('accent','Accent color','color')+i('side','Sidebar color','color')+i('size','Text size','number','min="12" max="22"')+i('zoom','Timeline zoom','range','min="1" max="3" step="0.2"')+i('compact','Compact tables','checkbox')+`<label class="card">Theme<br><select data-pref="theme">${['auto','light','dark'].map(x=>`<option ${x==p.theme?'selected':''}>${x}</option>`).join('')}</select></label></div>`
++'<h3>Menu pages shown</h3><div class="bar">'+Object.entries(pages).filter(([k])=>k!='settings'&&k!='dashboard').map(([k,v])=>ck('hidden',k,v,!p.hidden.includes(k))).join('')+'</div><h3>Dashboard sections</h3><div class="bar">'+DEF.widgets.map(w=>ck('widgets',w,w,p.widgets.includes(w))).join('')+'</div><h3>Dropdown choices (separate with commas)</h3><div class="grid">'+[['programs.genre','Genres'],['talents.role','Talent roles'],['channels.type','Channel types'],['announcements.type','Announcement types']].map(([k,l])=>{const[c,n]=k.split('.');return`<label class="card">${l}<br><textarea data-opts="${k}" rows="4" style="width:100%">${esc(F(c).find(f=>f.k==n).t.split('|').join(', '))}</textarea></label>`}).join('')+'</div>'}
+const pages={dashboard:'Dashboard',guide:'TV guide',schedule:'Schedules',networks:'Networks',channels:'Channels',programs:'Programs',episodes:'Episodes',talents:'Talents',productions:'Productions',newsroom:'Newsroom',ratings:'Ratings',commercials:'Commercials',employees:'Employees',departments:'Departments',announcements:'Announcements',reports:'Reports',settings:'Settings'};
+function render(){look();const P=pref();const top=$('#tlbox')?.scrollTop??460;
+$('nav').innerHTML='<b>'+esc(P.title)+'</b><i></i>'+Object.entries(pages).filter(([k])=>!P.hidden.includes(k)).map(([k,v])=>`<a href="#${k}" class="${k==view?'on':''}">${v}</a>`).join('');
+let h=`<div class="bar"><select data-set="net"><option value="">All networks</option>${db.networks.map(n=>`<option value="${n.id}" ${n.id==net?'selected':''}>${esc(n.name)}</option>`).join('')}</select><button data-act="undo" ${hist.length?'':'disabled'}>Undo</button><span class="mute">Philippine time ${ph().date} ${ph().time}. Sample data is fictional.</span></div><h1>${pages[view]}</h1>`;
+if(view=='dashboard'){const w=x=>P.widgets.includes(x);if(w('Totals'))h+='<div class="grid">'+['networks','channels','programs','talents','employees','commercials'].map(k=>`<div class="card"><h1>${rows(k).length}</h1>${pages[k]||k}</div>`).join('')+'</div>';if(w('On air'))h+='<h3>On air now</h3>'+onAir();if(w('Announcements'))h+='<h3>Announcements</h3><div class="grid">'+ann()+'</div>';if(w('Ratings'))h+=chart('Ratings by program',r=>name('programs',r.program),'rating')}
+else if(view=='guide')h+=onAir()+'<h3>Full schedule</h3>'+schedule()+'<h3>News and promos</h3><div class="grid">'+ann()+'</div>';
+else if(view=='schedule')h+=schedule();
+else if(view=='ratings')h+=charts()+'<h3>Records</h3>'+list(view);
+else if(view=='reports')h+='<div class="bar">'+Object.keys(S).map(k=>`<button data-csv="${k}">${S[k][0]} CSV</button>`).join('')+'<button data-act="print">Print or save as PDF</button></div>'+charts();
+else if(view=='settings')h+=`<div class="bar"><label>View as <select data-set="role">${['Administrator','Programmer','Viewer'].map(x=>`<option ${x==role?'selected':''}>${x}</option>`).join('')}</select></label><button data-act="backup">Download backup</button><label>Restore backup <input type="file" accept=".json" id="file"></label><button data-act="reset">Reset sample data</button></div>${appearance()}<h3>Users</h3><p class="mute">Roles are a demo preview, not security. Real accounts need a server such as Supabase Auth.</p>`+list('users');
+else h+=list(view);
+$('main').innerHTML=h;if($('#tlbox'))$('#tlbox').scrollTop=top}
+function clash(s){return db.schedule.find(o=>o.id!==s.id&&hit(s,o)&&(s.date?o.date===s.date:!o.date&&o.days.some(d=>s.days.includes(d))))}
+function check(s){if(!s.channel||!s.program||!s.start)return'Choose a channel, program and start time.';if(!s.date&&!s.days.length)return'Pick at least one weekly day or a specific date.';if(end(s)>1440)return'This runs past midnight. Split it into two programs.';const o=clash(s);return o?`Overlaps ${name('programs',o.program)} (${o.start}–${hm(end(o))}).`:''}
+function form(c,id){const r=id?get(c,id):c=='schedule'?{date:'',days:[1,2,3,4,5],start:'12:00'}:{};const d=$('dialog');
+d.innerHTML=`<form novalidate><h3>${id?'Edit':'Add'}: ${S[c][0]}</h3>${F(c).map(f=>{const v=r[f.k]??'';if(f.t=='days')return`<p>${f.l}<br>${DAYS.map((x,i)=>`<span><input type="checkbox" name="days" value="${i}" ${v&&v.includes(i)?'checked':''}>${x}</span> `).join('')}</p>`;
+const opts=f.t[0]=='@'?db[f.t.slice(1)].map(o=>[o.id,o.name||o.title]):f.t.includes('|')?f.t.split('|').map(x=>[x,x]):0;
+return`<label>${f.l}${opts?`<select name="${f.k}"><option value="">Choose</option>${opts.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select>`:f.t=='area'?`<textarea name="${f.k}">${esc(v)}</textarea>`:`<input name="${f.k}" type="${f.t}" step="${f.t=='number'?'any':''}" value="${esc(v)}">`}</label>`}).join('')}<p id="err" style="color:#d93025"></p><button type="button" id="save">Save changes</button> <button type="button" id="cancel">Cancel</button> ${id?'<button type="button" id="del">Delete</button>':''}</form>`;
+const fm=d.querySelector('form');fm.onsubmit=e=>e.preventDefault();$('#cancel').onclick=()=>d.close();
+$('#save').onclick=()=>{const fd=new FormData(fm),o={id:id||uid(c)};F(c).forEach(f=>o[f.k]=f.t=='days'?fd.getAll('days').map(Number):fd.get(f.k));
+const err=valid(c,o);
+if(err){$('#err').textContent=err;return}
+const i=db[c].findIndex(x=>x.id===id);i<0?db[c].push(o):db[c][i]=o;save();d.close();render();toast('Saved')};
+if(id)$('#del').onclick=()=>{if(used(id)){$('#err').textContent='Other records use this. Remove or reassign them first.';return}ask('Delete this record?',()=>{db[c]=db[c].filter(x=>x.id!==id);save();render();toast('Deleted')})};
+d.showModal()}
+function download(n,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;document.body.append(a);a.click();a.remove();toast('Download started: '+n)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-quick],[data-add],[data-edit],[data-slot],[data-csv],[data-act],[data-day],[data-step],[data-sort],nav a');if(!t)return;const x=t.dataset;
+if(t.matches('nav a')){e.preventDefault();view=t.hash.slice(1);q='';try{history.pushState(null,'',t.hash)}catch(_){}render();return}
+if(x.step){const d=new Date(date+'T00:00Z'),n=+x.step;if(mode=='Month')d.setUTCMonth(d.getUTCMonth()+n,1);else d.setUTCDate(d.getUTCDate()+n*(mode=='Week'?7:1));date=n?d.toISOString().slice(0,10):ph().date;render()}
+if(x.sort){const[c,i]=x.sort.split(':');sort[c]={i:+i,d:sort[c]?.i==+i?-sort[c].d:1};render()}
+if(x.act=='breaking'){form('schedule');const f=$('dialog form'),n=ph();f.elements.date.value=date;f.elements.start.value=hm(Math.min(1425,Math.ceil(mins(n.time)/15)*15));f.elements.label.value='Breaking';f.querySelectorAll('[name=days]').forEach(c=>c.checked=false)}
+if(x.add)form(x.add);if(x.edit)form(...x.edit.split(':'));if(x.slot&&edit())form('schedule',x.slot);
+if(x.day){date=x.day;mode='Day';render()}
+if(x.csv){const f=F(x.csv),cv=v=>{v=String(v??'').replace(/&(amp|lt|gt|quot);/g,(m,a)=>({amp:'&',lt:'<',gt:'>',quot:'"'}[a]));if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};download(x.csv+'.csv','\ufeff'+[f.map(z=>z.l),...rows(x.csv).map(r=>f.map(z=>cell(z,r[z.k])))].map(r=>r.map(cv).join(',')).join('\n'))}
+if(x.act=='print')print();
+if(x.act=='undo'&&hist.length){db=JSON.parse(hist.pop());last=JSON.stringify(db);try{localStorage.setItem(KEY,last)}catch(_){}render();toast('Undone')}
+if(x.quick){const c=x.quick,o={id:uid(c)};document.querySelectorAll('[data-new]').forEach(i=>o[i.dataset.new]=i.value);const err=valid(c,o);if(err)return toast(err);db[c].push(o);save();render();toast('Added');$('[data-new]')?.focus()}
+if(x.act=='dup'||x.act=='bulk'){const c=x.c,ids=[...document.querySelectorAll('[data-sel]')].filter(i=>i.checked).map(i=>i.dataset.sel);if(!ids.length)return toast('Tick one or more rows first.');
+if(x.act=='dup'){ids.forEach(i=>db[c].push({...get(c,i),id:uid(c)}));save();render();toast('Duplicated '+ids.length)}else ask(`Delete ${ids.length} record(s)?`,()=>{const ok=ids.filter(i=>!used(i));db[c]=db[c].filter(r=>!ok.includes(r.id));save();render();toast(`Deleted ${ok.length}. ${ids.length-ok.length} still in use.`)})}if(x.act=='backup')download('pinoytv-backup.json',JSON.stringify(db));
+if(x.act=='reset')ask('Replace all data with the sample data?',()=>{const keep=db.prefs;db=seed();db.prefs=keep;net='';save();render();toast('Sample data restored')})});
+document.addEventListener('change',e=>{const k=e.target.dataset.set,v=e.target.value;
+if(e.target.id=='file'){e.target.files[0].text().then(t=>{try{const n=JSON.parse(t);if(!Object.keys(S).every(k=>Array.isArray(n[k])))throw 0;db=n;net='';save();render()}catch(x){toast('That file is not a PinoyTV backup.')}});return}
+if(!k)return;if(k=='net')net=v;if(k=='q')q=v;if(k=='date')date=v||ph().date;if(k=='mode')mode=v;if(k=='chan')chan=v;if(k=='role')role=v;render()});
+let drag,off,prog;
+document.addEventListener('dragstart',e=>{drag=e.target.dataset.slot;prog=e.target.dataset.prog;off=prog?0:e.offsetY;e.dataTransfer.setData('text',drag)});
+document.addEventListener('dragover',e=>{if(e.target.closest('[data-lane]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const l=e.target.closest('[data-lane]');if(!l||!(drag||prog)||!edit())return;e.preventDefault();
+const s=prog?{id:uid('schedule'),program:prog,label:'Regular',date,days:[]}:{...get('schedule',drag)},y=e.clientY-l.getBoundingClientRect().top-off;s.channel=l.dataset.lane;s.start=hm(Math.max(0,Math.min(1425,Math.round(y/pref().zoom/15)*15)));drag=prog=null;
+const err=check(s);if(err)return toast(err);const at=db.schedule.findIndex(x=>x.id===s.id);at<0?db.schedule.push(s):db.schedule[at]=s;save();render();toast(s.date?'Scheduled for '+s.date:'Moved on all its weekly days')});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset?.sort)e.target.click()});
+document.addEventListener('click',e=>{if(!e.target.matches('[data-lane]')||!edit())return;const t=hm(Math.min(1425,Math.floor((e.clientY-e.target.getBoundingClientRect().top)/pref().zoom/15)*15));form('schedule');const f=$('dialog form').elements;f.channel.value=e.target.dataset.lane;f.start.value=t;f.date.value=date;f.label.value='Regular';[...$('dialog').querySelectorAll('[name=days]')].forEach(c=>c.checked=false)});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+if(d.all!==undefined)document.querySelectorAll('[data-sel]').forEach(i=>i.checked=t.checked);
+if(d.cell){const[c,id,k]=d.cell.split(':'),o={...get(c,id),[k]:t.value},err=valid(c,o);if(err){t.value=get(c,id)[k]??'';return toast(err)}db[c][db[c].findIndex(x=>x.id===id)]=o;save();$('[data-act=undo]').disabled=false;toast('Saved')}
+if(d.pref){pref()[d.pref]=t.type=='checkbox'?t.checked:t.type=='number'||t.type=='range'?Math.min(+t.max,Math.max(+t.min,+t.value)):t.value;save();render()}
+if(d.list){const p=pref(),k=d.list,on=k=='hidden'?!t.checked:t.checked;p[k]=p[k].filter(v=>v!=t.value);if(on)p[k].push(t.value);save();render()}
+if(d.opts){const v=t.value.split(/[,|]/).map(x=>x.trim()).filter(Boolean);if(v.length>1)pref().opts[d.opts]=v.join('|');else delete pref().opts[d.opts];save();render()}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset?.new){e.preventDefault();$('[data-quick]').click()}});
+document.addEventListener('paste',e=>{if(!e.target.dataset?.new)return;const text=e.clipboardData.getData('text');if(!/[\t\n]/.test(text))return;e.preventDefault();const c=$('[data-quick]').dataset.quick,f=F(c);let ok=0,bad=0;
+text.trim().split(/\r?\n/).forEach(line=>{const v=line.split('\t'),o={id:uid(c)};f.forEach((z,i)=>{let x=(v[i]||'').trim();if(z.t[0]=='@')x=db[z.t.slice(1)].find(a=>(a.name||a.title).toLowerCase()==x.toLowerCase())?.id||'';o[z.k]=x});if(valid(c,o))bad++;else{db[c].push(o);ok++}});save();render();toast(`Added ${ok} row(s), skipped ${bad}.`)});
+const route=()=>{view=pages[location.hash.slice(1)]?location.hash.slice(1):'dashboard';q='';render()};
+addEventListener('hashchange',route);route();
+setInterval(()=>{if((view=='dashboard'||view=='guide')&&!$('dialog').open)render()},60000);
+</script></body></html>
