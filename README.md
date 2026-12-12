@@ -1,6 +1,6 @@
 # PinoyTV Network CMS
 
-Web-based TV network management system with a public programming guide. Each television network is its own workspace with separate channels, programs, schedules, staff and ratings.
+Web-based TV network management system with a public programming guide. Each television network is its own workspace with separate channels, programs, schedules, staff, notes and ratings.
 
 ## Publish on GitHub Pages
 1. Upload `index.html`, `README.md` and `.nojekyll` to the root of your repository.
