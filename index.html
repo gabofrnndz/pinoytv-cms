@@ -91,7 +91,7 @@ add('announcements',{title:'Holiday programming advisory',network:nets[0],type:'
 add('commercials',{advertiser:'Sample Brand',channel:ch[0],date:'2026-12-11',time:'19:15',seconds:30,status:'Booked'});
 add('users',{name:'Admin',role:'Administrator'});return d}
 const blank=()=>{const d=seed();for(const k in S)if(k!='users')d[k]=[];return d};
-let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}db=db||blank();
+let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}db=db&&typeof db=='object'&&!Array.isArray(db)?db:blank();for(const k in S)if(!Array.isArray(db[k]))db[k]=[];
 const save=()=>{if(last){const o=JSON.parse(last),w=Object.keys(S).map(k=>{const A=new Map(o[k].map(x=>[x.id,JSON.stringify(x)])),n=db[k].filter(x=>!A.has(x.id)).length,c=db[k].filter(x=>A.has(x.id)&&A.get(x.id)!==JSON.stringify(x)).length,del=o[k].filter(x=>!db[k].some(y=>y.id===x.id)).length;return n+c+del?`${S[k][0]}: ${n} added, ${c} changed, ${del} deleted`:''}).filter(Boolean).join('; ');if(w)db.log=[{t:ph().date+' '+ph().time,who:role,w},...(db.log||[])].slice(0,200);hist.push(last);hist=hist.slice(-20)}last=JSON.stringify(db);try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save in this browser. Download a backup in Settings.')}};
 function toast(m){document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=m;(document.querySelector('dialog[open]')||document.body).append(t);setTimeout(()=>t.remove(),4000)}
 // in-page confirm: browser pop-ups are blocked in some previews
@@ -286,7 +286,7 @@ if(x.act=='dup'||x.act=='bulk'){const c=x.c,ids=[...document.querySelectorAll('[
 if(x.act=='dup'){ids.forEach(i=>db[c].push({...get(c,i),id:uid(c)}));save();render();toast('Duplicated '+ids.length)}else ask(`Delete ${ids.length} record(s)?`,()=>{const ok=ids.filter(i=>!used(i));db[c]=db[c].filter(r=>!ok.includes(r.id));save();render();toast(`Deleted ${ok.length}. ${ids.length-ok.length} still in use.`)})}if(x.act=='backup')download('pinoytv-backup.json',JSON.stringify(db));
 if(x.act=='reset'||x.act=='sample'){const smp=x.act=='sample';ask(smp?'Replace all data with sample data?':'Remove all networks, channels, programs and records?',()=>{const keep=db.prefs;db=smp?seed():blank();db.prefs=keep;net='';save();render();toast(smp?'Sample data loaded':'All data cleared')})}});
 document.addEventListener('change',e=>{const k=e.target.dataset.set,v=e.target.value;
-if(e.target.id=='file'){e.target.files[0].text().then(t=>{try{const n=JSON.parse(t);if(!Object.keys(S).every(k=>Array.isArray(n[k])))throw 0;db=n;net='';save();render()}catch(x){toast('That file is not a PinoyTV backup.')}});return}
+if(e.target.id=='file'){e.target.files[0].text().then(t=>{try{const n=JSON.parse(t);if(!Array.isArray(n.networks)||!Array.isArray(n.schedule))throw 0;Object.keys(S).forEach(k=>{if(!Array.isArray(n[k]))n[k]=[]});db=n;net='';save();render()}catch(x){toast('That file is not a PinoyTV backup.')}});return}
 if(!k)return;if(k=='net')keepNet(v);if(k=='genre')genre=v;if(k=='scope')scope=v;if(k=='wview')wview=v;if(k=='rfp')rf.p=v;if(k=='rfm')rf.m=v;if(k=='q')q=v;if(k=='date')date=v||ph().date;if(k=='mode')mode=v;if(k=='chan')chan=v;if(k=='role')role=v;render()});
 let drag,off,prog;
 document.addEventListener('dragstart',e=>{if(touching)return e.preventDefault();drag=e.target.dataset.slot;prog=e.target.dataset.prog;off=prog?0:e.offsetY;e.dataTransfer.setData('text',drag)});
@@ -328,6 +328,6 @@ const v2=t=>t.value;
 const route=()=>{view=PUB?'guide':pages[location.hash.slice(1)]?location.hash.slice(1):'dashboard';q='';render()};
 addEventListener('hashchange',route);route();
 // public page shows the published backup, if data.json is in the repository
-if(PUB&&window.fetch)fetch('data.json',{cache:'no-store'}).then(x=>x.ok?x.json():0).then(n=>{if(n&&Object.keys(S).every(k=>Array.isArray(n[k]))){db=n;render()}}).catch(()=>{});
+if(PUB&&window.fetch)fetch('data.json',{cache:'no-store'}).then(x=>x.ok?x.json():0).then(n=>{if(n&&Array.isArray(n.networks)&&Array.isArray(n.schedule)){Object.keys(S).forEach(k=>{if(!Array.isArray(n[k]))n[k]=[]});db=n;render()}}).catch(()=>{});
 setInterval(()=>{if((view=='dashboard'||view=='guide')&&!$('dialog').open)render()},60000);
 </script></body></html>
